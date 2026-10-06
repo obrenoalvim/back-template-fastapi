@@ -1,16 +1,34 @@
-[English](README.md) | Português
+<div align="center">
+
+<img src=".github/logo.svg" alt="Logo do back-template-fastapi" width="120" height="120">
 
 # back-template-fastapi
 
-[![CI](https://github.com/obrenoalvim/back-template-fastapi/actions/workflows/ci.yml/badge.svg)](https://github.com/obrenoalvim/back-template-fastapi/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+**Um starter FastAPI pronto para produção com auth JWT, SQLAlchemy assíncrono e Postgres.**<br>
+Refresh tokens rotativos, rate limiting, logging estruturado, Docker e testes contra um banco de verdade, tudo integrado.
 
-Template de backend pronto para produção: FastAPI, Python 3.13, SQLAlchemy 2.0 assíncrono + Alembic + Postgres, auth JWT (access token + refresh token rotativo/revogável), rate limiting, logging estruturado e Docker, tudo integrado e testado de ponta a ponta. Irmão de `back-template-nest`, `back-template-laravel` e `back-template-spring`: mesmo contrato de endpoints e formato de erro, stack diferente.
+[![CI](https://github.com/obrenoalvim/back-template-fastapi/actions/workflows/ci.yml/badge.svg)](https://github.com/obrenoalvim/back-template-fastapi/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/obrenoalvim/back-template-fastapi?style=flat&logo=github&color=14d8b4)](https://github.com/obrenoalvim/back-template-fastapi/stargazers)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](#stack)
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](#stack)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](#banco-de-dados)
+
+[English](README.md) · **Português** · [Español](README.es.md)
+
+[Stack](#stack) · [Começando](#começando-docker-recomendado) · [Auth](#auth) · [Testes](#testes) · [Família de templates](#a-família-de-templates) · [Perguntas frequentes](#perguntas-frequentes)
+
+</div>
+
+---
+
+Template de backend pronto para produção: FastAPI, Python 3.13, SQLAlchemy 2.0 assíncrono + Alembic + Postgres, auth JWT (access token + refresh token rotativo/revogável), rate limiting, logging estruturado e Docker, tudo integrado e testado de ponta a ponta. Mesmo contrato de endpoints e formato de erro dos outros templates de backend, stack diferente.
 
 ## Conteúdo
 
 - [Stack](#stack)
 - [Estrutura do projeto](#estrutura-do-projeto)
-- [Começando (Docker)](#começando-docker--recomendado)
+- [Começando (Docker)](#começando-docker-recomendado)
 - [Começando (sem Docker)](#começando-sem-docker)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Auth](#auth)
@@ -21,7 +39,7 @@ Template de backend pronto para produção: FastAPI, Python 3.13, SQLAlchemy 2.0
 - [Documentação da API](#documentação-da-api)
 - [Testes](#testes)
 - [CI/CD](#cicd)
-- [Docker](#docker-1)
+- [Docker](#docker)
 - [Scripts](#scripts)
 - [Usando como template](#usando-como-template)
 - [Notas de design e pegadinhas](#notas-de-design-e-pegadinhas)
@@ -67,7 +85,7 @@ app/
     routes/
       auth.py, account.py, admin.py, notes.py, health.py
 alembic/
-  versions/                          # migrations SQL geradas — commitar
+  versions/                          # migrations SQL geradas: commitar
 tests/
   test_security.py                    # unitário: hash de senha, roundtrip de JWT
   test_auth_integration.py             # integração: fluxo completo de auth + notas, Postgres real
@@ -75,7 +93,7 @@ tests/
   query_counter.py                     # contador de queries SQL usado pela guarda acima
 ```
 
-## Começando (Docker — recomendado)
+## Começando (Docker: recomendado)
 
 ```bash
 cp .env.example .env
@@ -133,11 +151,11 @@ Veja `.env.example` pra lista completa e comentada.
 
 ## Papéis (roles)
 
-Enum `Role` (`USER` | `ADMIN`, padrão `USER`) em `User.role` — nunca confie num role vindo do corpo da requisição. `GET /admin/users` (`app/api/routes/admin.py`) é o endpoint de referência admin-only, protegido pela dependency `require_admin` (construída sobre `get_current_user`, então é a mesma checagem de JWT mais uma verificação de role). Sem auto-promoção. Altere direto no banco pra testar localmente: `UPDATE users SET role = 'ADMIN' WHERE email = '...';`.
+Enum `Role` (`USER` | `ADMIN`, padrão `USER`) em `User.role`. Nunca confie num role vindo do corpo da requisição. `GET /admin/users` (`app/api/routes/admin.py`) é o endpoint de referência admin-only, protegido pela dependency `require_admin` (construída sobre `get_current_user`, então é a mesma checagem de JWT mais uma verificação de role). Sem auto-promoção. Altere direto no banco pra testar localmente: `UPDATE users SET role = 'ADMIN' WHERE email = '...';`.
 
 ## Formato de erro
 
-Toda resposta de erro — validação, auth, not-found, não tratado — tem o mesmo envelope, produzido pelos exception handlers em `app/core/exceptions.py`:
+Toda resposta de erro (validação, auth, not-found, não tratado) tem o mesmo envelope, produzido pelos exception handlers em `app/core/exceptions.py`:
 
 ```json
 { "error": { "code": "VALIDATION_ERROR", "message": "Invalid request body", "details": ["email: value is not a valid email address"] } }
@@ -162,12 +180,12 @@ As foreign keys de Note → User e RefreshToken → User usam `ondelete="CASCADE
 
 ## Documentação da API
 
-O FastAPI gera OpenAPI automaticamente — com o app rodando: UI interativa em `http://localhost:8082/docs` (Swagger) ou `http://localhost:8082/redoc`, spec bruta em `http://localhost:8082/openapi.json`. Nenhuma anotação extra necessária além dos schemas Pydantic já presentes em cada rota.
+O FastAPI gera OpenAPI automaticamente. Com o app rodando: UI interativa em `http://localhost:8082/docs` (Swagger) ou `http://localhost:8082/redoc`, spec bruta em `http://localhost:8082/openapi.json`. Nenhuma anotação extra necessária além dos schemas Pydantic já presentes em cada rota.
 
 ## Testes
 
 - **Unitário** (`uv run pytest tests/test_security.py`): hash de senha e roundtrip de JWT, sem banco.
-- **Integração** (`uv run pytest`): `tests/test_auth_integration.py` percorre o fluxo completo registro → verificação → login → CRUD de notas → refresh → exclusão de conta através do app ASGI (`httpx.ASGITransport`, sem precisar de servidor HTTP real) contra um Postgres real — sem mock de banco.
+- **Integração** (`uv run pytest`): `tests/test_auth_integration.py` percorre o fluxo completo registro → verificação → login → CRUD de notas → refresh → exclusão de conta através do app ASGI (`httpx.ASGITransport`, sem precisar de servidor HTTP real) contra um Postgres real. Sem mock de banco.
 - **Guarda contra N+1** (`tests/test_admin_query_count.py`): `GET /admin/notes` (`list_notes_with_owners` em `app/api/routes/admin.py`) carrega o dono de cada nota com `joinedload(Note.owner)`, um único JOIN em SQL. O teste conta as queries de fato enviadas ao Postgres (via evento `before_cursor_execute` do SQLAlchemy, ver `tests/query_counter.py`) e garante que continua em exatamente 1, não importa quantas notas existam. `Note.owner` também é declarado `lazy="raise"`: qualquer código futuro que esquecer o `joinedload` e acessar `.owner` fora de uma query com eager load quebra na hora, com erro claro, em vez de virar 1+N queries silenciosamente em produção.
 - O CI sobe um container de serviço Postgres e roda a suíte inteira contra ele.
 
@@ -216,3 +234,49 @@ Dependabot (`.github/dependabot.yml`) checa uv (pyproject.toml/uv.lock), GitHub 
 - **pytest-asyncio precisa de loop com escopo de sessão pra fixtures *e* testes**: a engine assíncrona do SQLAlchemy é um singleton em nível de módulo, atrelado a qualquer event loop que existia quando foi criada. O padrão do pytest-asyncio é um loop novo por teste, o que quebra as conexões do pool da engine no segundo teste. Tanto `asyncio_default_fixture_loop_scope = "session"` *quanto* `asyncio_default_test_loop_scope = "session"` são necessários em `pyproject.toml`. Só o escopo de fixture ainda quebra o segundo teste.
 - **`Depends(...)` como argumento padrão não é bug**: a regra `B008` do `ruff` sinaliza isso por padrão, mas é o padrão documentado de injeção de dependência do FastAPI. Desabilitada no projeto inteiro em `pyproject.toml` em vez de `noqa` em cada rota.
 - **`uv sync --no-install-project` no estágio `deps` do Dockerfile**: este app não é um pacote distribuível, então não há nada pra "instalar." Só as dependências precisam ir pro `.venv`. Pula um passo de auto-instalação sem sentido (e ocasionalmente frágil, dependendo do build backend).
+
+---
+
+## Perguntas frequentes
+
+**Como funciona a auth?**
+Um access token de vida curta mais um refresh token de vida mais longa. Os refresh tokens são rotacionados e persistidos no servidor, então fazer logout ou refresh apaga o antigo e um token roubado não pode ser reaproveitado. Veja [Auth](#auth).
+
+**Preciso ter Python instalado?**
+Com Docker, não. Sem Docker, o [uv](https://docs.astral.sh/uv) gerencia as dependências e a versão do Python, então você não precisa de pyenv nem de pip.
+
+**Quais portas ele usa?**
+O app escuta na `8082`. O Postgres fica exposto na porta `5459` do host por padrão, pra não conflitar com um Postgres local na `5432`.
+
+**Como torno um usuário admin?**
+Não existe promoção self-serve. Pra testar localmente, altere no banco: `UPDATE users SET role = 'ADMIN' WHERE email = '...';`.
+
+**Como ele evita queries N+1?**
+Um teste conta os statements SQL por trás do `GET /admin/notes` e verifica que é exatamente um, e o `Note.owner` é declarado `lazy="raise"`, então um código que esquece o eager load falha com um erro claro. Veja [Testes](#testes).
+
+**Um template de front-end consegue conversar com ele?**
+Consegue. Todo erro usa o mesmo formato `{"error": {"code", "message", "details"}}` dos outros templates de backend, então um front-end troca de backend com mudanças mínimas.
+
+## A família de templates
+
+Mesma ideia, stack diferente. Clona um e já sai construindo.
+
+| Camada | Starter |
+|---|---|
+| Backend | [Spring Boot](https://github.com/obrenoalvim/back-template-spring) · [Go](https://github.com/obrenoalvim/back-template-go) · **FastAPI (este repo)** · [NestJS](https://github.com/obrenoalvim/back-template-nest) · [Laravel](https://github.com/obrenoalvim/back-template-laravel) · [ASP.NET Core](https://github.com/obrenoalvim/back-template-dotnet) |
+| Frontend | [Angular](https://github.com/obrenoalvim/front-template-angular) · [React](https://github.com/obrenoalvim/front-template-react) · [SvelteKit](https://github.com/obrenoalvim/front-template-sveltekit) · [Vue](https://github.com/obrenoalvim/front-template-vue) |
+| Full-stack | [Next.js](https://github.com/obrenoalvim/next-template) |
+
+## Licença
+
+[MIT](LICENSE)
+
+---
+
+<div align="center">
+
+Se isso te poupou um dia de setup, uma ⭐ ajuda outras pessoas desenvolvedoras a encontrá-lo.
+
+<sub>**Tópicos:** fastapi · python · sqlalchemy · alembic · postgresql · jwt-authentication · rate-limiting · docker · pytest · starter-kit · boilerplate · backend-template</sub>
+
+</div>

@@ -8,6 +8,8 @@ import jwt
 
 from app.core.config import settings
 
+MAX_PASSWORD_BYTES = 72
+
 
 class TokenType(StrEnum):
     ACCESS = "access"
@@ -19,7 +21,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode(), password_hash.encode())
+    encoded = password.encode()
+    return len(encoded) <= MAX_PASSWORD_BYTES and bcrypt.checkpw(encoded, password_hash.encode())
 
 
 def hash_token(token: str) -> str:

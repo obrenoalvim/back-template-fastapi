@@ -1,9 +1,12 @@
+import asyncio
 import uuid
 
 from sqlalchemy import select
 
-from app.core.security import hash_token
+from app.core.rate_limit import limiter
+from app.core.security import create_refresh_token, hash_token
 from app.db.session import async_session_factory
+from app.models.refresh_token import RefreshToken
 from app.models.user import User
 
 
@@ -111,6 +114,11 @@ async def test_forgot_password_reset_flow_hashes_token_at_rest(client, monkeypat
     assert user.reset_token == hash_token(token)
     assert user.reset_token != token
 
+    refresh_token, jti, expires_at = create_refresh_token(str(user.id))
+    async with async_session_factory() as db:
+        db.add(RefreshToken(user_id=user.id, jti=jti, expires_at=expires_at))
+        await db.commit()
+
     reset_wrong = await client.post(
         "/auth/reset-password", json={"token": "not-the-real-token", "newPassword": "new-password123"}
     )
@@ -119,8 +127,44 @@ async def test_forgot_password_reset_flow_hashes_token_at_rest(client, monkeypat
     reset = await client.post("/auth/reset-password", json={"token": token, "newPassword": "new-password123"})
     assert reset.status_code == 200
 
+    open_session = await client.post("/auth/refresh", json={"refreshToken": refresh_token})
+    assert open_session.status_code == 401
+
     login_old = await client.post("/auth/login", json={"email": email, "password": "password123"})
     assert login_old.status_code == 401
 
     login_new = await client.post("/auth/login", json={"email": email, "password": "new-password123"})
     assert login_new.status_code == 401  # email never verified in this test
+
+
+async def test_password_over_72_bytes_is_rejected(client, monkeypatch):
+    monkeypatch.setattr(limiter, "enabled", False)
+    email = f"pytest-{uuid.uuid4()}@example.com"
+    too_long = "é" * 40
+
+    register = await client.post("/auth/register", json={"email": email, "password": too_long})
+    assert register.status_code == 400
+    assert register.json()["error"]["code"] == "VALIDATION_ERROR"
+
+    await client.post("/auth/register", json={"email": email, "password": "password123"})
+    login = await client.post("/auth/login", json={"email": email, "password": too_long})
+    assert login.status_code == 401
+
+
+async def test_registration_that_loses_the_race_conflicts(client, monkeypatch):
+    monkeypatch.setattr(limiter, "enabled", False)
+    email = f"pytest-{uuid.uuid4()}@example.com"
+    async with async_session_factory() as rival:
+        rival.add(User(email=email, password_hash="hash"))
+        await rival.flush()
+
+        pending = asyncio.create_task(
+            client.post("/auth/register", json={"email": email, "password": "password123"})
+        )
+        await asyncio.sleep(1)
+        assert not pending.done()
+        await rival.commit()
+
+    response = await pending
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "CONFLICT"

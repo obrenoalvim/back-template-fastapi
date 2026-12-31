@@ -18,6 +18,8 @@ Rotating refresh tokens, rate limiting, structured logging, Docker and tests aga
 
 [Stack](#stack) · [Getting started](#getting-started-docker-recommended) · [Auth](#auth) · [Testing](#testing) · [Template family](#the-template-family) · [FAQ](#faq)
 
+<img src=".github/social-preview.png" alt="back-template-fastapi: FastAPI starter, ready to build on." width="860">
+
 </div>
 
 ---

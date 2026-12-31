@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import conflict, not_found, unauthorized
@@ -52,7 +53,10 @@ async def register(request: Request, body: RegisterRequest, db: AsyncSession = D
         verification_token_expires_at=datetime.now(UTC) + TOKEN_TTL,
     )
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        raise conflict("Email already registered") from exc
 
     send_mail(body.email, "Verify your email", f"Verification token: {token}")
     return Response(status_code=status.HTTP_201_CREATED)
@@ -142,6 +146,7 @@ async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(
     user.password_hash = hash_password(body.new_password)
     user.reset_token = None
     user.reset_token_expires_at = None
+    await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
     await db.commit()
     return Response(status_code=status.HTTP_200_OK)
 
